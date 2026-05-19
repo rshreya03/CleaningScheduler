@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CleanCrew — Roommate Schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --surface: #18181b;
+    --surface2: #232327;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0ede8;
+    --muted: #888580;
+    --kitchen: #c8f04e;
+    --kitchen-dim: #2a3510;
+    --bathroom: #74c4f8;
+    --bathroom-dim: #0d2636;
+    --trash: #f89b4e;
+    --trash-dim: #341e08;
+    --off: #555;
+    --off-dim: #1a1a1a;
+    --accent: #c8f04e;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 40px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(14,14,15,0.92);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .logo span { color: var(--accent); }
+
+  .week-nav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 16px;
+  }
+
+  .week-nav button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.2s;
+    padding: 0 4px;
+  }
+  .week-nav button:hover { color: var(--text); }
+
+  .week-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    min-width: 60px;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  /* LEGEND */
+  .legend-bar {
+    display: flex;
+    gap: 24px;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* MAIN */
+  main { padding: 40px; max-width: 960px; margin: 0 auto; }
+
+  /* CURRENT WEEK CARDS */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .roommate-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 52px;
+  }
+
+  @media (max-width: 700px) {
+    .roommate-grid { grid-template-columns: repeat(2, 1fr); }
+    main { padding: 24px; }
+    header { padding: 20px 24px; }
+    .legend-bar { padding: 16px 24px; }
+  }
+
+  .rm-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px 20px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .rm-card:hover { transform: translateY(-3px); }
+
+  .rm-card.is-off { opacity: 0.45; }
+
+  .rm-card .accent-blob {
+    position: absolute;
+    top: -30px;
+    right: -30px;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    opacity: 0.12;
+    filter: blur(18px);
+    pointer-events: none;
+  }
+
+  .rm-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 14px;
+    letter-spacing: 0.05em;
+  }
+
+  .rm-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    margin-bottom: 10px;
+  }
+
+  .task-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  .task-badge svg { flex-shrink: 0; }
+
+  /* ROTATION TABLE */
+  .rotation-section { margin-top: 16px; }
+
+  .rot-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+  }
+
+  .rot-table thead tr th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rot-table tbody tr {
+    transition: background 0.15s;
+  }
+
+  .rot-table tbody tr:hover td { background: var(--surface2); }
+
+  .rot-table tbody tr.active-row td { background: var(--surface); }
+  .rot-table tbody tr.active-row td:first-child { position: relative; }
+  .rot-table tbody tr.active-row td:first-child::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 3px; height: 60%;
+    background: var(--accent);
+    border-radius: 0 3px 3px 0;
+  }
+
+  .rot-table tbody tr td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rot-table tbody tr:last-child td { border-bottom: none; }
+
+  .week-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .active-row .week-num { color: var(--accent); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .off-pill {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  /* COMPLETION TRACKER */
+  .tracker-section { margin-top: 48px; }
+
+  .tracker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 700px) {
+    .tracker-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .tracker-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+
+  .tracker-name {
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .check-label { font-size: 12px; color: var(--text); }
+
+  .check-btn {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, border-color 0.2s;
+    flex-shrink: 0;
+  }
+
+  .check-btn.done {
+    background: var(--kitchen);
+    border-color: var(--kitchen);
+  }
+
+  .check-btn svg { pointer-events: none; }
+
+  footer {
+    text-align: center;
+    padding: 32px;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 48px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Clean<span>Crew</span></div>
+  <div class="week-nav">
+    <button onclick="changePeriod(-1)" aria-label="Previous period">&#8592;</button>
+    <div class="week-display" id="week-display">PERIOD 1</div>
+    <button onclick="changePeriod(1)" aria-label="Next period">&#8594;</button>
+  </div>
+</header>
+
+<div class="legend-bar">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--kitchen)"></div>Kitchen</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--bathroom)"></div>Bathroom</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--trash)"></div>Trash</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--off)"></div>Period off</div>
+  <div class="legend-item" style="margin-left:auto"><span id="date-range-legend" style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace"></span></div>
+</div>
+
+<main>
+  <p class="section-label">This period's assignments</p>
+  <div class="roommate-grid" id="rm-grid"></div>
+
+  <div class="rotation-section">
+    <p class="section-label">Full 4-period rotation (every 10 days)</p>
+    <table class="rot-table">
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th>Dates</th>
+          <th>Kitchen</th>
+          <th>Bathroom</th>
+          <th>Trash</th>
+          <th>Off</th>
+        </tr>
+      </thead>
+      <tbody id="rot-body"></tbody>
+    </table>
+  </div>
+
+  <div class="tracker-section">
+    <p class="section-label">Mark as done — period <span id="tracker-week-label">1</span></p>
+    <div class="tracker-grid" id="tracker-grid"></div>
+  </div>
+</main>
+
+<footer>CleanCrew &mdash; every 10 days &mdash; SR · MO · SA · DH</footer>
+
+<script>
+const roommates = ['SR','MO','SA','DH'];
+const tasks = ['Kitchen','Bathroom','Trash'];
+
+const taskStyle = {
+  Kitchen:  { color: '#c8f04e', dim: '#2a3510' },
+  Bathroom: { color: '#74c4f8', dim: '#0d2636' },
+  Trash:    { color: '#f89b4e', dim: '#341e08' },
+  Off:      { color: '#555',    dim: '#1a1a1a' }
+};
+
+const taskIcon = {
+  Kitchen: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2l1 7h14l1-7"/><path d="M5 9v13h14V9"/><path d="M9 9v13"/><path d="M15 9v13"/></svg>`,
+  Bathroom:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="12" width="20" height="8" rx="2"/><path d="M6 12V5a2 2 0 012-2h8a2 2 0 012 2v7"/><circle cx="12" cy="16" r="1"/></svg>`,
+  Trash:   `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>`,
+  Off: ''
+};
+
+const avatarColors = ['#c8f04e','#74c4f8','#f89b4e','#d8a4f0'];
+
+// Start date = today
+const START = new Date();
+START.setHours(0,0,0,0);
+const PERIOD_DAYS = 10;
+
+function getPeriodDates(p) {
+  const start = new Date(START);
+  start.setDate(START.getDate() + (p - 1) * PERIOD_DAYS);
+  const end = new Date(start);
+  end.setDate(start.getDate() + PERIOD_DAYS - 1);
+  return { start, end };
+}
+
+function fmtDate(d) {
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function getCurrentPeriod() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.floor((today - START) / (1000 * 60 * 60 * 24));
+  return Math.floor(diff / PERIOD_DAYS) + 1;
+}
+
+function getAssignment(p) {
+  const offset = (p - 1) % 4;
+  const asgn = {};
+  tasks.forEach((t, i) => { asgn[t] = roommates[(i + offset) % 4]; });
+  asgn['Off'] = roommates.find(r => !Object.values(asgn).includes(r));
+  return asgn;
+}
+
+function getRMTask(p, rm) {
+  const asgn = getAssignment(p);
+  return Object.entries(asgn).find(([t,r]) => r === rm)?.[0] || 'Off';
+}
+
+let currentPeriod = getCurrentPeriod();
+let done = {};
+
+function updateDateDisplay() {
+  const { start, end } = getPeriodDates(currentPeriod);
+  document.getElementById('week-display').textContent = 'PERIOD ' + currentPeriod;
+  const legend = document.getElementById('date-range-legend');
+  if (legend) legend.textContent = fmtDate(start) + ' – ' + fmtDate(end);
+}
+
+function renderCards() {
+  updateDateDisplay();
+  const grid = document.getElementById('rm-grid');
+  grid.innerHTML = '';
+  roommates.forEach((rm, i) => {
+    const task = getRMTask(currentPeriod, rm);
+    const ts = taskStyle[task];
+    const isOff = task === 'Off';
+    const card = document.createElement('div');
+    card.className = 'rm-card' + (isOff ? ' is-off' : '');
+    card.innerHTML = `
+      <div class="accent-blob" style="background:${avatarColors[i]}"></div>
+      <div class="rm-avatar" style="background:${avatarColors[i]}22;color:${avatarColors[i]}">${rm}</div>
+      <div class="rm-name">${rm}</div>
+      <div class="task-badge" style="background:${ts.dim};color:${ts.color}">
+        ${taskIcon[task] || ''}
+        ${task}
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderTable() {
+  const tbody = document.getElementById('rot-body');
+  tbody.innerHTML = '';
+  // show current cycle of 4 (starting from period 1 of current cycle)
+  const cycleStart = Math.floor((currentPeriod - 1) / 4) * 4 + 1;
+  for (let p = cycleStart; p < cycleStart + 4; p++) {
+    const asgn = getAssignment(p);
+    const { start, end } = getPeriodDates(p);
+    const tr = document.createElement('tr');
+    if (p === currentPeriod) tr.classList.add('active-row');
+    tr.innerHTML = `<td><span class="week-num">P${p}</span></td>
+      <td style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">${fmtDate(start)}–${fmtDate(end)}</td>` +
+      tasks.map(t => {
+        const ts = taskStyle[t];
+        return `<td><span class="pill" style="background:${ts.dim};color:${ts.color}">${asgn[t]}</span></td>`;
+      }).join('') +
+      `<td><span class="off-pill">${asgn['Off']}</span></td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+function renderTracker() {
+  document.getElementById('tracker-week-label').textContent = currentPeriod;
+  const grid = document.getElementById('tracker-grid');
+  grid.innerHTML = '';
+  if (!done[currentPeriod]) done[currentPeriod] = {};
+  roommates.forEach((rm, i) => {
+    const task = getRMTask(currentPeriod, rm);
+    const isOff = task === 'Off';
+    const isDone = done[currentPeriod][i] || false;
+    const card = document.createElement('div');
+    card.className = 'tracker-card';
+    card.innerHTML = `
+      <div class="tracker-name">${rm}</div>
+      <div class="check-row">
+        <span class="check-label" style="${isOff ? 'color:var(--muted)' : ''}">${isOff ? 'Period off' : task}</span>
+        <button class="check-btn${isDone ? ' done' : ''}" onclick="toggleDone(${i})" aria-label="Mark ${rm} done" ${isOff ? 'disabled style="opacity:0.3;cursor:default"' : ''}>
+          ${isDone ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1a2a04" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function toggleDone(rmIdx) {
+  if (!done[currentPeriod]) done[currentPeriod] = {};
+  done[currentPeriod][rmIdx] = !done[currentPeriod][rmIdx];
+  renderTracker();
+}
+
+function changePeriod(delta) {
+  currentPeriod = Math.max(1, currentPeriod + delta);
+  renderCards();
+  renderTable();
+  renderTracker();
+}
+
+renderCards();
+renderTable();
+renderTracker();
+</script>
+</body>
+</html>
