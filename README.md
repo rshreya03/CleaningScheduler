@@ -22,3 +22,7 @@ Repeats every 40 days.
 ## Stack
 
 Plain HTML + CSS + JS — no framework. Firebase Realtime Database for shared checkbox state.
+
+## Live link
+
+https://rshreya03.github.io/CleaningScheduler/
